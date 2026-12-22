@@ -21,11 +21,33 @@
 - `assets/qr.js` — QR-код, порт `iskra-web/src/design/qr.ts`; `assets/vendor/uqr.mjs` — [uqr](https://github.com/unjs/uqr) (MIT)
 - `assets/site.css`, `site.js`, `fonts/`, `sprite.svg` — общие с iskra.wtf, копии оттуда
 - `.well-known/apple-app-site-association` — Universal Links: с установленной Искрой ссылки открываются сразу в приложении
-- `.well-known/assetlinks.json` — App Links на Android (пакет `wtf.iskra`). **Список отпечатков пуст, пока у автора нет ключа
-  релиза**: `scripts/set-assetlinks-cert.sh AA:BB:…` впишет SHA-256 сертификата подписи (тот же, что в описании релиза), после чего
-  ссылки открываются сразу в Искре. Пока пусто, Android спросит, чем открыть
+- `.well-known/assetlinks.json` — Android App Links для пакета `wtf.iskra`. Пока нет релизного сертификата,
+  список пуст и Android не подтверждает связь сайта с приложением.
 
 Локально нужен сервер, который, как Pages, отдаёт `404.html` на неизвестные пути.
+
+## Подтвердить Android App Links
+
+Возьмите публичный SHA-256 **сертификата подписи установленного приложения** из проверенного канала.
+Для прямой установки APK сверьте его с выводом `apksigner verify --print-certs` для релизного файла.
+Для [Play App Signing](https://developer.android.com/training/app-links/configure-assetlinks)
+нужен сертификат подписи приложения из Play Console. Загрузочный ключ для этого не подходит.
+
+Скрипту нужен Python 3.9+. Он принимает 64 шестнадцатеричные цифры или пары через двоеточие.
+Для APK из GitHub Release можно дополнительно сверить первый отпечаток с `signingCertSha256`
+в `release.json` того же выпуска. Сверка файла не заменяет проверку подписи APK.
+
+```sh
+scripts/set-assetlinks-cert.sh --release /path/to/release.json "$ISKRA_CERT_SHA256"
+scripts/set-assetlinks-cert.sh --check --release /path/to/release.json "$ISKRA_CERT_SHA256"
+git diff -- .well-known/assetlinks.json
+```
+
+Без манифеста используйте `scripts/set-assetlinks-cert.sh "$ISKRA_CERT_SHA256"`.
+При смене ключа перечислите все действующие сертификаты через пробел, начиная с нового.
+`--check` только сверяет полный список. Удаление прежнего отпечатка требует `--replace`.
+После публикации проверьте [статус домена на устройстве](https://developer.android.com/training/app-links/verify-android-applinks)
+с установленным выпуском. Локальная сверка не подтверждает привязку на устройстве.
 
 ## Публикация
 
